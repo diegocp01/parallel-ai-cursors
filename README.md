@@ -38,7 +38,7 @@ Choose **Architecture example**, open controls, select **Offline demo** and thre
 - **Research board:** organizes the brief's evidence, hypotheses, open questions and proposed experiments. No web access is wired into this mode; its prompts prohibit fabricated citations. SVG export.
 - **Website building:** workers create semantic sections of a styled landing page, with a final section depending on the others. Export produces a standalone HTML/CSS page. Buttons use local page anchors; there is no deployed site or backend/form submission.
 
-Switching workspaces shows that workspace's example; current results are held in memory. Export anything you want to retain before switching or reloading.
+Live canvas opens on a blank dotted grid. The other workspaces show their own examples. Results are held in memory. Export anything you want to retain before switching or reloading.
 
 ## Live providers
 

@@ -1,5 +1,4 @@
 import { DrawingCursor } from './cursor-trails.mjs';
-import { canvasPlan, canvasActions } from './live-canvas.mjs';
 import { demoPlan, demoActions } from './demo.mjs';
 import { USE_CASES, demoVideoPlan, videoDemoActions, researchPlan, researchActions, websitePlan, websiteActions } from './examples.mjs';
 import { VideoUI, download } from './video-ui.mjs';
@@ -117,13 +116,25 @@ async function approveVideo(input){
 function selectCase(next){
   if(running)return;clearCursors();video.stop();useCase=next;invalidateProposal();plan=null;statuses.clear();taskCounts.clear();notice('');$('task-list').replaceChildren();$('task-count').textContent='0';$('prompt').value=USE_CASES[next].brief;$('controls-title').textContent=USE_CASES[next].name;
   $('use-case-hint').textContent=({canvas:'Describe what the cursors should build together.',architecture:'An architectural drawing built together.',video:'Review scenes and voiceover text before any builders start.',research:'Organize evidence, assumptions, and open questions. No web browsing.',website:'Build and export a standalone HTML landing page.'})[next];
-  $('canvas-stage').hidden=next==='video'||next==='website';$('video-stage').hidden=next!=='video';$('website-stage').hidden=next!=='website';$('video-new').hidden=next!=='video';$('export').hidden=next==='video';$('export').textContent=next==='website'?'Export HTML ↗':'Export SVG ↗';$('mode-badge').textContent='EXAMPLE';for(const id of ['zoom-in','zoom-out','zoom-reset','fit'])$(id).hidden=next==='video'||next==='website';
+  $('canvas-stage').hidden=next==='video'||next==='website';$('video-stage').hidden=next!=='video';$('website-stage').hidden=next!=='website';$('video-new').hidden=next!=='video';$('export').hidden=next==='video';$('export').textContent=next==='website'?'Export HTML ↗':'Export SVG ↗';$('mode-badge').textContent=next==='canvas'?'':'EXAMPLE';for(const id of ['zoom-in','zoom-out','zoom-reset','fit'])$(id).hidden=next==='video'||next==='website';
   if(next==='video'){
     const p=structuredClone(demoVideoPlan);p.tasks=[];video.reset(p);
     for(const scene of p.scenes)for(const kind of ['visuals','captions']){const t={id:`${kind}-${scene.id}`,kind,sceneId:scene.id};for(const action of videoDemoActions(t,p))video.draw(t.id,action);}video.finish(true);$('video-label').textContent='Example · '+p.title;
   }else if(next==='website'){website.reset(websitePlan);for(const t of websitePlan.tasks)for(const a of websiteActions(t.id))draw(t.id,a,false);}
-  else{const p=next==='canvas'?canvasPlan:next==='research'?researchPlan:demoPlan;setupLayers(p);for(const t of p.tasks)for(const a of next==='canvas'?canvasActions(t.id):next==='research'?researchActions(t.id):demoActions(t.id))draw(t.id,a,false);}
-  $('session-status').textContent='Example · no API calls';$('planner-status').textContent='Standby';$('plan-summary').textContent='Create a new session from your brief.';updateCredentials();updateStats();
+  else if(next==='canvas'){
+    setupLayers({tasks:[]});
+    fit();
+  }else{
+    const preview=next==='research'?researchPlan:demoPlan;
+    const actions=next==='research'?researchActions:demoActions;
+    setupLayers(preview);
+    for(const task of preview.tasks)for(const action of actions(task.id))draw(task.id,action,false);
+  }
+  $('canvas-title').textContent=USE_CASES[next].name;
+  $('canvas-subtitle').textContent=next==='canvas'?'Blank canvas':'Example';
+  $('canvas-stamp').textContent='';
+  $('session-status').textContent=next==='canvas'?'Ready when you are':'Example · no API calls';
+  $('planner-status').textContent='Standby';$('plan-summary').textContent='Create a new session from your brief.';updateCredentials();updateStats();
 }
 function updateView(){$('canvas').setAttribute('viewBox',`${view.x} ${view.y} ${view.width} ${view.height}`);$('zoom-reset').textContent=`${Math.round(zoom*100)}%`;}
 function setZoom(next){next=Math.max(.5,Math.min(3,next));const cx=view.x+view.width/2,cy=view.y+view.height/2;zoom=next;view={x:cx-600/zoom,y:cy-400/zoom,width:1200/zoom,height:800/zoom};updateView();}
