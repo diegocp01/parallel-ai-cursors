@@ -12,13 +12,13 @@ Open http://localhost:4318. Use the compact picker at the top left to switch wor
 
 ## Live canvas
 
-Describe the result and select **Start building**. Astra plans the work, then Sol cursors immediately build independent pieces on one surface. A dependent cursor can connect or label those pieces once they are ready. The offline example draws three transit lines at once and finishes their shared interchange and legend.
+Describe the result and select **Start building**. Astra plans the work, then Sol cursors immediately build independent pieces on one surface. A dependent cursor can connect or label those pieces once they are ready. The offline example prints Mount Fuji, a pagoda and cherry blossoms in parallel, then adds the fishing boats.
 
 ### Try it on camera
 
-Select **Live canvas**, **Live API**, and **3 cursors**. Paste this brief and start recording before you click **Start building**.
+Select **Live canvas**, **Offline demo**, and **3 cursors** to replay the print from the README. To see a fresh interpretation, select **Live API** and start with this brief.
 
-> Draw a retro pinball playfield called **Midnight Orbit**. Start three cursors together. On the left, build a cyan comet ramp. At the top right, build three coral planet bumpers with rings. Along the bottom, build a pair of gold flippers and a launch lane. When all three are done, trace one dotted silver ball path from the launcher, around the ramp, between the planets and back to the flippers. Add a single silver ball at the last dot. Use bold outlines and lettering big enough to read on a phone.
+> Make a Japanese woodblock print of Mount Fuji at first light. Have three cursors work together: one cuts a snowcapped mountain and still blue lake, one builds a five-story vermilion pagoda on the far shore, and one prints a flowering cherry branch across the upper left. Once the lake is ready, add two small fishing boats.
 
 ## Other workspaces
 
