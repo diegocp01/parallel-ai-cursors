@@ -65,13 +65,13 @@ function updateTask(task,status,message){
   if(useCase==='video')video.status(task,status,colors[i % colors.length]);else if(useCase==='website')website.status(task,status,colors[i % colors.length]);else{if(status==='running'&&!cursors.has(task.id))createCursor(task,i);if(status==='done')cursors.get(task.id)?.complete();if(['failed','blocked','stopped'].includes(status))cursors.get(task.id)?.finish();}updateStats();
 }
 function invalidateProposal(){pendingProposal=null;$('video-review').hidden=true;if(useCase==='video')$('video-stage').hidden=false;}
-function setMode(next){if(running)return;mode=next;invalidateProposal();document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('selected',b.dataset.mode===mode));updateCredentials();}
+function setMode(next){if(running)return;mode=next;invalidateProposal();document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));updateCredentials();}
 function updateCredentials(){
   const ready=config?.credentials.openai;$('credential-status').classList.toggle('ready',mode==='demo'||ready);
   $('credential-status').textContent=mode==='demo'?`Scripted ${USE_CASES[useCase].name.toLowerCase()} example. No API calls.`:ready?'OpenAI key configured.':!config?'Checking API connections…':'Add OPENAI_API_KEY to .env.local.';
   $('start').querySelector('span').textContent=useCase==='video'?(pendingProposal?'Generate a new plan':'Create scene plan'):mode==='demo'?'Run offline demo':'Start building';
 }
-async function refreshConfig(){try{const res=await fetch('/api/config');if(!res.ok)throw new Error();config=await res.json();updateCredentials();}catch{$('credential-status').textContent='Cannot reach the local server.';}}
+async function refreshConfig(){try{const res=await fetch('/api/config');if(!res.ok)throw new Error();config=await res.json();updateCredentials();}catch{$('credential-status').classList.remove('ready');$('credential-status').textContent='Cannot reach the local server.';}}
 function setRunning(value){running=value;$('start').hidden=value;$('stop').hidden=!value;$('prompt').disabled=value;$('concurrency').disabled=value;$('use-case').disabled=value;$('video-new').hidden=value||useCase!=='video';document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=value);$('session-led').className=`status-dot${value?' running':''}`;video.reviewBusy(value);}
 function initPlan(p){plan=p;statuses.clear();taskCounts.clear();if(useCase==='video')video.reset(p);else if(useCase==='website')website.reset(p);else setupLayers(p);$('task-list').replaceChildren();$('task-count').textContent=p.tasks.length;$('canvas-title').textContent=p.title;$('plan-summary').textContent=p.summary;p.tasks.forEach(t=>updateTask(t,'waiting'));}
 function handle(event){
@@ -114,9 +114,9 @@ async function approveVideo(input){
   await execute('/api/video/build',{proposalId:input.proposalId,revision:input.revision,plan:input.plan,approved:true});
 }
 function selectCase(next){
-  if(running)return;clearCursors();video.stop();useCase=next;invalidateProposal();plan=null;statuses.clear();taskCounts.clear();notice('');$('task-list').replaceChildren();$('task-count').textContent='0';$('prompt').value=USE_CASES[next].brief;$('controls-title').textContent=USE_CASES[next].name;
+  if(running)return;clearCursors();video.stop();useCase=next;invalidateProposal();plan=null;statuses.clear();taskCounts.clear();notice('');$('task-list').replaceChildren();$('task-count').textContent='0';$('prompt').value=USE_CASES[next].brief;$('use-case-hint').classList.toggle('sr-only',next==='canvas'||next==='architecture');
   $('use-case-hint').textContent=({canvas:'Describe what the cursors should build together.',architecture:'An architectural drawing built together.',video:'Review scenes and voiceover text before any builders start.',research:'Organize evidence, assumptions, and open questions. No web browsing.',website:'Build and export a standalone HTML landing page.'})[next];
-  $('canvas-stage').hidden=next==='video'||next==='website';$('video-stage').hidden=next!=='video';$('website-stage').hidden=next!=='website';$('video-new').hidden=next!=='video';$('export').hidden=next==='video';$('export').textContent=next==='website'?'Export HTML ↗':'Export SVG ↗';$('mode-badge').textContent=next==='canvas'?'':'EXAMPLE';for(const id of ['zoom-in','zoom-out','zoom-reset','fit'])$(id).hidden=next==='video'||next==='website';
+  $('canvas-stage').hidden=next==='video'||next==='website';$('video-stage').hidden=next!=='video';$('website-stage').hidden=next!=='website';$('video-new').hidden=next!=='video';$('export').hidden=next==='video';$('export').querySelector('span').textContent=next==='website'?'Export HTML':'Export SVG';$('mode-badge').textContent=next==='canvas'?'':'EXAMPLE';for(const id of ['zoom-tools','fit'])$(id).hidden=next==='video'||next==='website';
   if(next==='video'){
     const p=structuredClone(demoVideoPlan);p.tasks=[];video.reset(p);
     for(const scene of p.scenes)for(const kind of ['visuals','captions']){const t={id:`${kind}-${scene.id}`,kind,sceneId:scene.id};for(const action of videoDemoActions(t,p))video.draw(t.id,action);}video.finish(true);$('video-label').textContent='Example · '+p.title;
@@ -145,7 +145,13 @@ $('canvas').addEventListener('pointermove',e=>{if(!drag)return;const b=$('canvas
 $('canvas').addEventListener('pointerup',()=>drag=null);$('canvas').addEventListener('pointercancel',()=>drag=null);
 $('toggle-regions').onclick=()=>{showRegions=!showRegions;$('regions').style.display=showRegions?'':'none';$('toggle-regions').setAttribute('aria-pressed',String(showRegions));};
 $('brief-form').addEventListener('submit',run);$('stop').onclick=()=>{controller?.abort();video.stop();};
-$('concurrency').addEventListener('input',()=>{$('builder-count').textContent=$('concurrency').value;invalidateProposal();updateCredentials();});
+function updateCursorCount(){
+  const slider=$('concurrency');
+  $('builder-count').value=slider.value;
+  slider.style.setProperty('--progress',100*(slider.value-slider.min)/(slider.max-slider.min)+'%');
+}
+updateCursorCount();
+$('concurrency').addEventListener('input',()=>{updateCursorCount();invalidateProposal();updateCredentials();});
 $('prompt').addEventListener('input',()=>{invalidateProposal();updateCredentials();});
 $('use-case').onchange=e=>selectCase(e.target.value);document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $('export').onclick=()=>{if(useCase==='website'){download(website.export(),'text/html','parallel-website.html');return;}const exported=svg('svg',{xmlns:NS,viewBox:'0 0 1200 800',width:1200,height:800}),title=svg('title');title.textContent=$('canvas-title').textContent;exported.append(title,svg('rect',{width:1200,height:800,fill:'#f8f7f0'}),$('drawing').cloneNode(true));download(new XMLSerializer().serializeToString(exported),'image/svg+xml','parallel-canvas.svg');log('Drawing exported as SVG.');};

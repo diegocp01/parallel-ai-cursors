@@ -42,18 +42,30 @@
       <span id="mode-badge" class="quiet-label"></span>
     </div>
     <aside id="controls" class="controls" aria-label="Drawing controls" hidden>
-      <div class="panel-heading"><strong id="controls-title">New drawing</strong><button id="close-controls" class="close-button" aria-label="Close controls">×</button></div>
+      <div class="panel-heading"><label for="prompt">Project brief</label><button id="close-controls" class="close-button" aria-label="Close controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
       <form id="brief-form">
-        <label class="sr-only" for="prompt">The brief</label>
-        <textarea id="prompt" maxlength="4000" rows="5" spellcheck="false" placeholder="What should they draw?">Draw a refined architectural floor plan of a single-story courtyard house. Include a living and kitchen wing, two bedrooms, an open garden, furniture, room labels, and dimensions.</textarea>
+        <div class="brief-field">
+          <textarea id="prompt" aria-describedby="use-case-hint" maxlength="4000" rows="6" spellcheck="false" placeholder="What should they draw?">Draw a refined architectural floor plan of a single-story courtyard house. Include a living and kitchen wing, two bedrooms, an open garden, furniture, room labels, and dimensions.</textarea>
+        </div>
         <p id="use-case-hint" class="use-case-hint">A shared architectural canvas.</p>
-        <div class="field-heading"><label for="concurrency">Cursors</label><output id="builder-count">3</output></div>
-        <input id="concurrency" type="range" min="2" max="6" value="3" aria-label="Number of parallel builders">
-        <div class="mode-control"><button type="button" data-mode="live" class="selected">Live API</button><button type="button" data-mode="demo">Offline demo</button></div>
+        <div class="cursor-setting">
+          <label for="concurrency">Cursors</label>
+          <input id="concurrency" type="range" min="2" max="6" value="3" aria-label="Number of parallel builders">
+          <output id="builder-count" for="concurrency">3</output>
+        </div>
+        <div class="mode-control" role="group" aria-label="Build mode"><button type="button" data-mode="live" aria-pressed="true">Live API</button><button type="button" data-mode="demo" aria-pressed="false">Offline demo</button></div>
         <p id="credential-status" class="credential-status">Checking API connections…</p>
-        <button id="start" class="primary" type="submit"><span>Start building</span><span>↗</span></button>
+        <button id="start" class="primary" type="submit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4.5 Q5 3 6.5 3.7 L16 9 Q17.5 10 16 11 L6.5 16.3 Q5 17 5 15.5Z" fill="currentColor" stroke="none"/></svg><span>Start building</span></button>
       </form>
-      <div class="view-tools"><button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button><button id="zoom-reset" title="Reset view">100%</button><button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button><button id="fit" title="Fit canvas" aria-label="Fit canvas">⛶</button><button id="export">Export SVG ↗</button></div>
+      <div class="view-tools">
+        <div id="zoom-tools">
+          <button id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+          <button id="zoom-reset" title="Reset view">100%</button>
+          <button id="zoom-in" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12"/></svg></button>
+        </div>
+        <button id="fit" title="Fit canvas" aria-label="Fit canvas"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7V4a1 1 0 0 1 1-1h3m6 0h3a1 1 0 0 1 1 1v3m0 6v3a1 1 0 0 1-1 1h-3m-6 0H4a1 1 0 0 1-1-1v-3"/></svg></button>
+        <button id="export"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 5.5 10 2l3.5 3.5M10 2v10M6.5 8H5a1.5 1.5 0 0 0-1.5 1.5v7A1.5 1.5 0 0 0 5 18h10a1.5 1.5 0 0 0 1.5-1.5v-7A1.5 1.5 0 0 0 15 8h-1.5"/></svg><span>Export SVG</span></button>
+      </div>
       <details class="session-details"><summary>Session details</summary>
         <div class="session-info"><span id="session-led" class="status-dot"></span><span id="session-status">Ready when you are</span></div>
         <div class="session-metrics"><span><b id="active-count">0</b> active</span><span><b id="shape-count">0</b> shapes</span><span id="elapsed">00:00</span></div>
