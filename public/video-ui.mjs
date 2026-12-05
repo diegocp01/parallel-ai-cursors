@@ -1,3 +1,4 @@
+import { moveHtmlCursor } from './cursor-trails.mjs';
 import { filmDuration, renderScene, renderFilm } from './video-runtime.mjs';
 const $=id=>document.getElementById(id);
 const node=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n;};
@@ -68,7 +69,7 @@ export class VideoUI{
     const card=this.cards.get(action.sceneId),scene=this.plan.scenes.find(s=>s.id===action.sceneId);if(!card)return;
     renderScene(card.canvas.getContext('2d'),scene,this.actions(),action.type==='caption'?action.start:scene.duration/2,{all:true});
     const cursor=this.cursors.get(taskId);if(cursor){let x=600,y=620;const s=action.shape;if(s){x=s.x??s.points?.at(-1)?.[0]??600;y=s.y??s.points?.at(-1)?.[1]??300;}
-      cursor.style.left=`${Math.min(82,Math.max(3,x/12))}%`;cursor.style.top=`${Math.min(90,Math.max(5,y/6.75))}%`;}
+      moveHtmlCursor(cursor,card.frame.clientWidth*Math.min(.82,Math.max(.03,x/1200)),card.frame.clientHeight*Math.min(.90,Math.max(.05,y/675)));}
     this.frame();
   }
   rollback(taskId){this.byTask.delete(taskId);for(const s of this.plan.scenes){const card=this.cards.get(s.id);renderScene(card.canvas.getContext('2d'),s,this.actions(),s.duration/2,{all:true});}this.frame();}

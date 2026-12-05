@@ -18,7 +18,7 @@ async function env() {
   let file = {}; try { file = parseEnv(await readFile(join(root, '.env.local'), 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   return { ...file, ...process.env };
 }
-const assets = new Map([['/', ['index.html','text/html']],...['app.js','live-canvas.mjs','style.css','demo.mjs','examples.mjs','video-runtime.mjs','video-ui.mjs','website-ui.mjs'].map(file=>['/'+file,[file,file.endsWith('.css')?'text/css':'text/javascript']])]);
+const assets = new Map([['/', ['index.html','text/html']],...['app.js','cursor-trails.mjs','live-canvas.mjs','style.css','demo.mjs','examples.mjs','video-runtime.mjs','video-ui.mjs','website-ui.mjs'].map(file=>['/'+file,[file,file.endsWith('.css')?'text/css':'text/javascript']])]);
 function json(res, status, data) { res.writeHead(status, { 'Content-Type':'application/json' }); res.end(JSON.stringify(data)); }
 export function createServer({ environment=env, planProvider=planLive, drawProvider=drawLive, demoDelay=95 }={}) {
   let activeRun = false;
