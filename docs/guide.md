@@ -22,7 +22,7 @@ Select **Live canvas**, **Offline demo**, and **3 cursors** to replay the Fuji p
 
 ## Architecture demo
 
-Choose **Architecture example**, open controls, select **Offline demo** and three cursors, then click **Start building**. The README illustrates three edits on this courtyard house and slows the strokes so you can see where each cursor draws.
+Choose **Architecture example**, open controls, select **Offline demo** and three cursors, then click **Run offline demo**. The README illustrates three edits on this courtyard house and slows the strokes so you can see where each cursor draws.
 
 ## Other workspaces
 
