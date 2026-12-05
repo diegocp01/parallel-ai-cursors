@@ -5,7 +5,7 @@
   <main class="workspace">
     <section class="canvas-panel" aria-label="Shared drawing canvas">
       <div id="canvas-stage" class="canvas-stage">
-        <svg id="canvas" viewBox="0 0 1200 800" role="img" aria-label="Vector drawing built by parallel AI cursors"><defs><pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="0.65" fill="#d6dbce"/></pattern></defs><rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#dot-grid)"/><g id="drawing"></g><g id="regions" pointer-events="none"></g><g id="trails" pointer-events="none"></g><g id="cursors" pointer-events="none"></g></svg>
+        <svg id="canvas" viewBox="0 0 1200 800" role="img" aria-label="Vector drawing built by parallel AI cursors"><defs><pattern id="dot-grid" x="-12" y="-12" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.15" fill="#babdc1"/></pattern></defs><rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#dot-grid)"/><g id="drawing"></g><g id="regions" pointer-events="none"></g><g id="trails" pointer-events="none"></g><g id="cursors" pointer-events="none"></g></svg>
 
       </div>
       <div id="planning-overlay" class="planning-overlay" hidden><span class="planning-star">✳</span><span>Planning…</span></div>
@@ -39,7 +39,7 @@
       <button id="stop" class="icon-button stop" type="button" aria-label="Stop session" title="Stop session" hidden>■</button>
       <label class="sr-only" for="use-case">Use case</label><select id="use-case" class="use-case-select"><option value="canvas" selected>Live canvas</option><option value="architecture">Architecture example</option><option value="research">Research board</option><option value="website">Website building</option></select>
       <button id="video-new" class="quiet-action" hidden>Plan video ↗</button>
-      <span id="mode-badge" class="quiet-label">PREVIEW</span>
+      <span id="mode-badge" class="quiet-label"></span>
     </div>
     <aside id="controls" class="controls" aria-label="Drawing controls" hidden>
       <div class="panel-heading"><strong id="controls-title">New drawing</strong><button id="close-controls" class="close-button" aria-label="Close controls">×</button></div>
@@ -57,7 +57,7 @@
       <details class="session-details"><summary>Session details</summary>
         <div class="session-info"><span id="session-led" class="status-dot"></span><span id="session-status">Ready when you are</span></div>
         <div class="session-metrics"><span><b id="active-count">0</b> active</span><span><b id="shape-count">0</b> shapes</span><span id="elapsed">00:00</span></div>
-        <div class="drawing-info"><strong id="canvas-title">The courtyard house</strong><span id="canvas-subtitle">Example canvas</span><span id="canvas-stamp">Example drawing · no API calls</span></div>
+        <div class="drawing-info"><strong id="canvas-title">Live canvas</strong><span id="canvas-subtitle">Blank canvas</span><span id="canvas-stamp"></span></div>
         <p class="model-note">GPT-6.2 Astra · Low → GPT-6.2 Sol · Ultrafast</p>
         <div id="planner-card"><span id="planner-status">Standby</span><p id="plan-summary">The planner coordinates shared geometry and dependencies.</p></div>
         <div class="queue-heading"><span>Tasks <span id="task-count">0</span></span><span id="queue-progress">—</span></div>
