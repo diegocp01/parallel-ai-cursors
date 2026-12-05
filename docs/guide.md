@@ -16,9 +16,13 @@ Describe the result and select **Start building**. Astra plans the work, then So
 
 ### Try it on camera
 
-Select **Live canvas**, **Offline demo**, and **3 cursors** to replay the print from the README. To see a fresh interpretation, select **Live API** and start with this brief.
+Select **Live canvas**, **Offline demo**, and **3 cursors** to replay the Fuji print. To see a fresh interpretation, select **Live API** and start with this brief.
 
 > Make a Japanese woodblock print of Mount Fuji at first light. Have three cursors work together: one cuts a snowcapped mountain and still blue lake, one builds a five-story vermilion pagoda on the far shore, and one prints a flowering cherry branch across the upper left. Once the lake is ready, add two small fishing boats.
+
+## Architecture demo
+
+Choose **Architecture example**, open controls, select **Offline demo** and three cursors, then click **Start building**. The README illustrates three edits on this courtyard house and slows the strokes so you can see where each cursor draws.
 
 ## Other workspaces
 
