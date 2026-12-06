@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { FABLE, OPUS, MODELS, schedule, validatePlan } from './lib/core.mjs';
-import { planLive, planFable, drawLive, drawOpus, plannerSystem } from './lib/providers.mjs';
+import { PLANNER_EFFORT, planLive, planFable, drawLive, drawOpus, plannerSystem } from './lib/providers.mjs';
 import { VIDEO_SCHEMA, videoPlannerSystem, videoBuilderSystem, validateVideoPlan, videoValidator, verifyVideoTask, ProposalStore } from './lib/video.mjs';
 import { websitePlannerSystem, websiteBuilderSystem, validateWebAction } from './lib/website.mjs';
 import { demoPlan, demoActions } from './public/demo.mjs';
@@ -19,8 +19,8 @@ async function env() {
   return { ...file, ...process.env };
 }
 const comparison = {
-  astra: { ...MODELS, plannerEffort: 'high' },
-  fable: { ...MODELS, planner: FABLE, builder: OPUS, tier: 'fast', plannerEffort: 'high' },
+  astra: { ...MODELS, plannerEffort: PLANNER_EFFORT },
+  fable: { ...MODELS, planner: FABLE, builder: OPUS, tier: 'fast', plannerEffort: PLANNER_EFFORT },
 };
 const assets = new Map([['/', ['index.html','text/html']],...['app.js','cursor-trails.mjs','live-canvas.mjs','style.css','demo.mjs','examples.mjs','video-runtime.mjs','video-ui.mjs','website-ui.mjs'].map(file=>['/'+file,[file,file.endsWith('.css')?'text/css':'text/javascript']])]);
 function json(res, status, data) { res.writeHead(status, { 'Content-Type':'application/json' }); res.end(JSON.stringify(data)); }
