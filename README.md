@@ -1,6 +1,6 @@
 # Parallel AI Cursors
 
-GPT-6.2 Astra plans the work, then GPT-6.2 Sol agents draw together on one canvas, each with its own cursor.
+Give GPT and Claude the same prompt and watch their agents build side by side, each with its own cursor.
 
 ![Three agent cursors draw a wall, a courtyard tree, and a bed on the same floor plan](assets/cursors-drawing-floor-plan.gif)
 
@@ -16,21 +16,21 @@ npm start
 
 Open [localhost:4318](http://localhost:4318/). Choose **Offline demo** to try the included examples without an API key.
 
-For **Live API**, copy `.env.example` to `.env.local` and set `OPENAI_API_KEY` there, or export it in the server’s shell before starting the app.
+For **Live API**, copy `.env.example` to `.env.local` and set `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` there, or export both in the server’s shell before starting the app.
 
 ## Live canvas
 
-Describe the result and select **Start building**. Astra plans the work, then Sol cursors immediately build independent pieces on one surface. A dependent cursor can connect or label those pieces once they are ready. The offline example prints Mount Fuji, a pagoda and cherry blossoms in parallel, then adds the fishing boats.
+Type your brief at the top left. Press **Enter** or click the arrow to start. Use **Shift+Enter** for a new line. Both planners receive the same brief and cursor limit. The first to finish waits with its planning timer frozen. Once both plans pass validation, the server starts both teams with a shared build clock. Each team works on its own canvas. A dependent cursor can connect or label those pieces once they are ready. The offline example prints Mount Fuji, a pagoda and cherry blossoms in parallel, then adds the fishing boats.
 
 ### Try it on camera
 
-Select **Live canvas**, **Offline demo**, and **3 cursors** to replay the Fuji print. To see a fresh interpretation, select **Live API** and start with this brief.
+In **Settings**, select **Live canvas**, **Offline demo**, and **3 cursors**. Click **Run offline demo** to replay the Fuji print. To see a fresh interpretation, select **Live API** and start with this brief.
 
 > Make a Japanese woodblock print of Mount Fuji at first light. Have three cursors work together: one cuts a snowcapped mountain and still blue lake, one builds a five-story vermilion pagoda on the far shore, and one prints a flowering cherry branch across the upper left. Once the lake is ready, add two small fishing boats.
 
 ## Architecture demo
 
-Choose **Architecture example**, open controls, select **Offline demo** and three cursors, then click **Run offline demo**. The README illustrates three edits on this courtyard house and slows the strokes so you can see where each cursor draws.
+Open **Settings**, choose **Architecture example**, select **Offline demo** and three cursors, then click **Run offline demo**. The README illustrates three edits on this courtyard house and slows the strokes so you can see where each cursor draws.
 
 ## Other workspaces
 
@@ -42,17 +42,22 @@ Live canvas opens on a blank dotted grid. The other workspaces show their own ex
 
 ## Live providers
 
-The local Node.js server calls the OpenAI Responses API directly with its built-in `fetch`. Both roles use the same server-side `OPENAI_API_KEY`. The server reads it from the environment or the ignored `.env.local` file on each request.
+Node.js calls both APIs directly over HTTPS with built-in `fetch`. No SDK, local model or shell agent is required. The server reads `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` from its environment or the ignored `.env.local` on every request. Both keys are required before either live planner runs.
 
-The planner uses `gpt-6.2-astra` with low reasoning effort and a strict JSON schema. Builders use `gpt-6.2-sol` with low reasoning effort and `service_tier: "ultrafast"`. There is no automatic model substitution or demo fallback. Provider-reported token usage and returned service tier are in Session details. Ultrafast is a premium tier. Stop aborts upstream requests, but already-incurred provider usage remains billable.
+| Team | API | Planner · high effort | Executors · low effort |
+| --- | --- | --- | --- |
+| GPT | OpenAI Responses | `gpt-6.2-astra` | `gpt-6.2-sol`, `service_tier: "ultrafast"` |
+| Claude | Anthropic Messages | `claude-fable-5-2` | `claude-opus-5-5`, `speed: "fast"` |
+
+The effort labels match across providers, but each model determines how much reasoning it uses. Both speed options cost extra and require account access. The server never substitutes models or retries at standard speed. Choose **Astra** or **Fable** in Settings to inspect the plan, token usage and provider-reported speed, zoom or export that result. Offline demos replay the same scripted example on both sides.
 
 ## Coordination and validation
 
-The server validates graph IDs, bounds, references and acyclicity before dispatching. Tasks own their own layers, scenes or HTML sections. Completed direct dependencies are included in each downstream request. Actions are allowlisted data, not model-provided code or arbitrary HTML.
+Both plans must have valid task IDs, regions and dependencies with no cycles. If either plan fails, neither team builds. Each scheduler dispatches independent tasks concurrently and passes completed work to its dependents. A failed task loses its output and blocks its dependents. Other independent tasks can finish. The server accepts only validated drawing or page actions.
 
-Video tasks are derived deterministically from the reviewed scenes: independent visual roots → captions → assembly. Validation enforces scene ownership, local timing, frame bounds, complete caption coverage, the exact approved voiceover wording, and approved scene ordering/transitions. A failed task's output is removed, dependent tasks block, and unrelated tasks can finish.
+The shared start measures local dispatch. Provider latency and the time to first stroke can differ. Build clocks stop when the server finishes each team's work, even if cursor animations are still playing. **Stop** cancels both teams. Usage already incurred can still be billed.
 
-Limits: one active session per server; 2–6 builders; 12 tasks; 180 actions per task; 5-minute run timeout. Video: 2–5 scenes, 3–20 seconds each, 90 seconds total maximum. The planner has a 6,500-token output cap and each builder 10,000. Planning is one pass; automatic replanning and critique are not implemented.
+The server runs one comparison at a time with up to 12 minutes for planning and a fresh five minutes for building. Each side allows 2–6 simultaneous builders, up to 12 tasks and 180 actions per task. Output limits are 48,000 tokens (including reasoning) per comparison planner and 10,000 per builder. The higher ceiling can increase API spend. Session details separate planner input and output usage when reported. The legacy single-team and video endpoints retain their original OpenAI settings.
 
 The local server binds to loopback, allowlists public assets and rejects cross-origin requests. Keep it local; this is not a hosted multi-user service.
 
@@ -62,6 +67,6 @@ The local server binds to loopback, allowlists public assets and rejects cross-o
 npm test
 ```
 
-26 automated tests use fixtures and mocked provider streams, including HTTP proof that planning makes zero builder calls and only explicit approval starts concurrent workers. No API credits are used by the test suite. See [VERIFICATION.md](VERIFICATION.md) for actual browser and live-provider checks.
+The automated tests use simulated provider responses and spend no API credits. They cover synchronized dispatch, independent task graphs, request settings and failure handling. See [verification notes](VERIFICATION.md) for the scope of browser and provider checks.
 
-[OpenAI Ultrafast](https://developers.openai.com/api/docs/guides/ultrafast-mode)
+[OpenAI Ultrafast](https://developers.openai.com/api/docs/guides/ultrafast-mode) · [Anthropic Fast mode](https://platform.claude.com/docs/en/build-with-claude/fast-mode)

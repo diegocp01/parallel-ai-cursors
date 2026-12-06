@@ -3,7 +3,8 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Parallel Canvas</title><link rel="stylesheet" href="/style.css"></head>
 <body>
   <main class="workspace">
-    <section class="canvas-panel" aria-label="Shared drawing canvas">
+    <section class="canvas-panel" aria-label="OpenAI canvas">
+      <div class="pane-caption"><span id="pane-name"></span><span class="pane-meta"><span id="pane-demo" hidden>Demo</span><span id="pane-time"></span></span></div>
       <div id="canvas-stage" class="canvas-stage">
         <svg id="canvas" viewBox="0 0 1200 800" role="img" aria-label="Vector drawing built by parallel AI cursors"><defs><pattern id="dot-grid" x="-12" y="-12" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.15" fill="#babdc1"/></pattern></defs><rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#dot-grid)"/><g id="drawing"></g><g id="regions" pointer-events="none"></g><g id="trails" pointer-events="none"></g><g id="cursors" pointer-events="none"></g></svg>
 
@@ -34,33 +35,37 @@
           <div class="review-approval"><div><strong>Nothing builds until you approve.</strong><span>Scene visuals in parallel → captions → final sequence</span></div><div class="approval-buttons"><button id="revise-plan">Revise brief</button><button id="approve-plan" class="primary">Approve & build ↗</button></div></div>
         </div>
       </section>
-      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="pane-notice" class="notice" role="status" hidden></div>
     </section>
-    <div class="control-handle">
-      <button id="toggle-controls" class="icon-button" aria-label="Open controls" aria-expanded="false" aria-controls="controls" title="Controls">
+    <div id="notice" class="notice" role="status" hidden></div>
+    <form id="brief-form" class="control-handle">
+      <button type="button" id="toggle-controls" class="icon-button" aria-label="Open controls" aria-expanded="false" aria-controls="controls" title="Settings">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 7h6m4 0h6M4 17h10m4 0h2"/><circle cx="12" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>
       </button>
       <button id="stop" class="icon-button stop" type="button" aria-label="Stop session" title="Stop session" hidden>■</button>
+      <textarea id="prompt" aria-label="Prompt" aria-describedby="use-case-hint" maxlength="4000" rows="1" placeholder="What should the agents build?" enterkeyhint="send"></textarea>
+      <button id="start" type="submit" class="icon-button">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 16V4m-5 5 5-5 5 5"/></svg>
+        <span class="sr-only">Start building</span>
+      </button>
+    </form>
+    <aside id="controls" class="controls" aria-label="Drawing controls" hidden>
+      <div class="panel-heading"><span>Settings</span><button id="close-controls" class="close-button" aria-label="Close controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
       <label class="sr-only" for="use-case">Use case</label><select id="use-case" class="use-case-select"><option value="canvas" selected>Live canvas</option><option value="architecture">Architecture example</option><option value="research">Research board</option><option value="website">Website building</option></select>
       <button id="video-new" class="quiet-action" hidden>Plan video ↗</button>
-      <span id="mode-badge" class="quiet-label"></span>
-    </div>
-    <aside id="controls" class="controls" aria-label="Drawing controls" hidden>
-      <div class="panel-heading"><label for="prompt">Project brief</label><button id="close-controls" class="close-button" aria-label="Close controls"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
-      <form id="brief-form">
-        <div class="brief-field">
-          <textarea id="prompt" aria-describedby="use-case-hint" maxlength="4000" rows="6" spellcheck="false" placeholder="What should they draw?">Draw a refined architectural floor plan of a single-story courtyard house. Include a living and kitchen wing, two bedrooms, an open garden, furniture, room labels, and dimensions.</textarea>
-        </div>
-        <p id="use-case-hint" class="use-case-hint">A shared architectural canvas.</p>
-        <div class="cursor-setting">
-          <label for="concurrency">Cursors</label>
-          <input id="concurrency" type="range" min="2" max="6" value="3" aria-label="Number of parallel builders">
-          <output id="builder-count" for="concurrency">3</output>
-        </div>
-        <div class="mode-control" role="group" aria-label="Build mode"><button type="button" data-mode="live" aria-pressed="true">Live API</button><button type="button" data-mode="demo" aria-pressed="false">Offline demo</button></div>
-        <p id="credential-status" class="credential-status">Checking API connections…</p>
-        <button id="start" class="primary" type="submit"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 4.5 Q5 3 6.5 3.7 L16 9 Q17.5 10 16 11 L6.5 16.3 Q5 17 5 15.5Z" fill="currentColor" stroke="none"/></svg><span>Start building</span></button>
-      </form>
+      <p id="use-case-hint" class="use-case-hint">A shared architectural canvas.</p>
+      <div class="cursor-setting">
+        <label for="concurrency">Cursors per side</label>
+        <input id="concurrency" type="range" min="2" max="6" value="3" aria-label="Parallel builders per side">
+        <output id="builder-count" for="concurrency">3</output>
+      </div>
+      <div class="mode-control" role="group" aria-label="Build mode"><button type="button" data-mode="live" aria-pressed="true">Live API</button><button type="button" data-mode="demo" aria-pressed="false">Offline demo</button></div>
+      <p id="credential-status" class="credential-status">Checking API connections…</p>
+      <div class="mode-control result-selector" role="group" aria-label="Result to inspect or export">
+        <button type="button" data-result="astra" aria-pressed="true">Astra</button>
+        <button type="button" data-result="fable" aria-pressed="false">Fable</button>
+      </div>
+      <div class="pane-tools">
       <div class="view-tools">
         <div id="zoom-tools">
           <button id="zoom-out" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
@@ -82,6 +87,7 @@
         <div id="event-log" class="event-log" aria-live="polite"><div class="log-item"><time>—</time><span>Workspace ready.</span></div></div>
         <div class="usage"><span id="token-count">0 tokens</span><span id="provider-status">Awaiting session</span></div>
       </details>
+      </div>
     </aside>
   </main>
   <script type="module" src="/app.js"></script>

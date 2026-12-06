@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
 import { schedule, validatePlan, validateAction, readSSE, ActionParser } from '../lib/core.mjs';
-import { planLive, drawLive } from '../lib/providers.mjs';
+import { planLive, drawLive, planFable, drawOpus } from '../lib/providers.mjs';
 import { demoPlan, demoActions } from '../public/demo.mjs';
 import { createServer } from '../server.mjs';
 
@@ -126,7 +126,127 @@ test('provider errors do not echo request bodies or credentials',async()=>{
 test('HTTP server serves only allowlisted assets and blocks foreign origins',async t=>{
   const server=createServer();await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));const base=`http://127.0.0.1:${server.address().port}`;
   assert.equal((await fetch(base)).status,200);assert.equal((await fetch(base+'/.env.local')).status,404);
-  const config=await (await fetch(base+'/api/config')).json();assert.deepEqual(Object.keys(config.credentials).sort(),['openai']);assert.equal(typeof config.credentials.openai,'boolean');
+  const config=await (await fetch(base+'/api/config')).json();assert.deepEqual(Object.keys(config.credentials).sort(),['anthropic','openai']);assert.equal(typeof config.credentials.openai,'boolean');
   assert.equal((await fetch(base+'/api/run',{method:'POST',headers:{origin:'https://evil.example','content-type':'application/json'},body:'{}'})).status,403);
   assert.equal((await fetch(base+'/api/run',{method:'POST',headers:{'content-type':'application/json'},body:'{"prompt":"test","concurrency":99}'})).status,400);
+});
+
+async function compare(t, options) {
+  const server = createServer({
+    environment: () => ({ OPENAI_API_KEY:'gpt', ANTHROPIC_API_KEY:'claude' }), ...options,
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  return fetch(`http://127.0.0.1:${server.address().port}/api/compare`, {
+    method:'POST', headers:{'content-type':'application/json'},
+    body:JSON.stringify({prompt:'Same brief', concurrency:2, useCase:'canvas'}),
+  });
+}
+
+test('comparison releases both teams only after both plans validate', async t => {
+  const ready = new Set(), calls = [];
+  const release = Promise.withResolvers();
+  const planner = async (brief, count, {key, effort}) => {
+    assert.equal(brief,'Same brief');
+    assert.equal(count,2);
+    assert.equal(effort,'high');
+    if (key==='claude') await release.promise;
+    ready.add(key);
+    return plan([task(key),task('shared')]);
+  };
+  const worker = team => async (task, deps, draw, {key, plan}) => {
+    calls.push(team);
+    assert.equal(ready.size,2);
+    assert.equal(key,team);
+    assert.equal(plan.tasks[0].id,team);
+    draw(shape);
+  };
+  const res = await compare(t,{planProvider:planner, fableProvider:planner, drawProvider:worker('gpt'), opusProvider:worker('claude')});
+  const events = [];
+  for await (const event of readSSE(res.body)) {
+    events.push(event);
+    if (event.side==='astra' && event.phase==='waiting') {
+      assert.equal(calls.length,0);
+      release.resolve();
+    }
+  }
+  const starts=events.filter(e=>e.phase==='building');
+  assert.equal(starts.length,2);
+  assert.ok(starts[0].buildStart);
+  assert.equal(starts[0].buildStart,starts[1].buildStart);
+  assert.ok(events.indexOf(starts[1]) < events.findIndex(e=>e.type==='task'));
+  assert.equal(calls.length,4);
+  assert.equal(events.filter(e=>e.type==='finished'&&e.status==='complete').length,2);
+});
+
+test('missing key or invalid second plan never triggers a partial comparison', async t => {
+  let planners=0, builders=0;
+  const options={
+    planProvider:()=>{planners++;return plan([task('a'),task('b')]);},
+    fableProvider:()=>{planners++;return plan([task('a'),task('a')]);},
+    drawProvider:()=>builders++, opusProvider:()=>builders++,
+  };
+  const missing=await compare(t,{...options,environment:()=>({OPENAI_API_KEY:'mock'})});
+  assert.equal(missing.status,400);
+  assert.equal(planners,0);
+  const events=await Array.fromAsync(readSSE((await compare(t,options)).body));
+  assert.equal(events.filter(e=>e.type==='failure').length,2);
+  assert.equal(builders,0);
+});
+
+test('high planners share the brief and schema, Opus streams actions using Fast and low effort', async()=>{
+  const p=plan([task('a'),task('b')]), requests=[], usage=[], actions=[];
+  const options={key:'mock',effort:'high',plan:p,prompt:'brief',emit:e=>usage.push(e),fetchImpl:async(url,opts)=>{
+    const b=JSON.parse(opts.body);requests.push(b);
+    if(requests.length===1)return sse([{type:'response.output_text.delta',delta:JSON.stringify(p)},{type:'response.completed',response:{status:'completed'}}]);
+    assert.equal(url,'https://api.anthropic.com/v1/messages');
+    assert.equal(opts.headers['x-api-key'],'mock');
+    if(requests.length===2)return sse([
+      {type:'content_block_delta',delta:{type:'thinking_delta',thinking:'Ignore this'}},
+      {type:'content_block_delta',delta:{type:'text_delta',text:JSON.stringify(p).slice(0,10)}},
+      {type:'content_block_delta',delta:{type:'text_delta',text:JSON.stringify(p).slice(10)}},
+      {type:'message_delta',delta:{stop_reason:'end_turn'}},
+      {type:'message_stop'},
+    ]);
+    return sse([
+      {type:'message_start',message:{usage:{speed:'fast',input_tokens:4,cache_read_input_tokens:3}}},
+      {type:'content_block_delta',delta:{type:'thinking_delta',thinking:'Ignored'}},
+      {type:'content_block_delta',delta:{type:'text_delta',text:JSON.stringify(shape)}},
+      {type:'message_delta',delta:{stop_reason:'end_turn'},usage:{output_tokens:11}},
+      {type:'message_stop'},
+    ]);
+  }};
+  await planLive('brief',3,options);
+  await planFable('brief',3,options);
+  await drawOpus(p.tasks[0],[],s=>actions.push(s),options);
+  const [astra,fable,opus]=requests;
+  assert.equal(astra.reasoning.effort,'high');
+  assert.equal(fable.model,'claude-fable-5-2');
+  assert.equal(fable.output_config.effort,'high');
+  assert.equal(fable.system,astra.instructions);
+  assert.equal(fable.stream,true);
+  assert.equal(fable.max_tokens,48000);
+  assert.equal(astra.max_output_tokens,fable.max_tokens);
+  assert.equal(fable.messages[0].content,astra.input);
+  assert.deepEqual(fable.output_config.format.schema,astra.text.format.schema);
+  assert.deepEqual([opus.model,opus.speed,opus.output_config.effort,opus.stream],['claude-opus-5-5','fast','low',true]);
+  assert.deepEqual(actions,[shape]);
+  assert.deepEqual([usage.at(-1).serviceTier,usage.at(-1).input_tokens,usage.at(-1).output_tokens],['fast',7,11]);
+  await assert.rejects(drawOpus(p.tasks[0],[],()=>{},{...options,fetchImpl:()=>sse([{type:'message_stop'}])}),/did not complete/);
+});
+
+test('Fable reports truncation and refusal safely even if streamed JSON looks complete', async () => {
+  for (const [code, expected] of [['max_tokens', /48,000.*max_tokens/], ['refusal', /declined/], ['secret', /unrecognized/], [null, /stream ended early/]]) {
+    const events = [];
+    const fetchImpl = () => sse([
+      {type:'message_start', message:{usage:{input_tokens:1217}}},
+      {type:'content_block_delta', delta:{type:'text_delta', text:JSON.stringify(plan([task('a'),task('b')]))}},
+      {type:'message_delta', delta:{stop_reason:code},usage:{output_tokens:48000}},
+      {type:'message_stop'},
+    ]);
+    await assert.rejects(planFable('office',3,{key:'mock',fetchImpl,emit:e=>events.push(e)}),error=>
+      expected.test(error.message) && !error.message.includes('secret'));
+    assert.equal(events[0].input_tokens,1217);
+    assert.equal(events[0].output_tokens,48000);
+  }
 });
