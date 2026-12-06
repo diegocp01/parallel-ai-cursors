@@ -107,11 +107,13 @@ function createPane(side, panel, tools) {
   function showModels(models){
     const planner=modelName(models.planner);
     requestedTier=models.tier;
-    const team=planner+' → '+modelName(models.builder).replace(/^(Claude |GPT-6.2 )/,'');
-    $('pane-name').textContent=team+((resultMode || mode)==='demo'?' · Demo':'');
-    panel.setAttribute('aria-label',planner+' result');
     const capitalize=value=>value[0].toUpperCase()+value.slice(1);
-    $('model-note').textContent=`${planner} · ${capitalize(models.plannerEffort || models.effort)} → ${modelName(models.builder)} · ${capitalize(models.effort)} · ${capitalize(models.tier)}`;
+    const lead=`${planner} (${capitalize(models.plannerEffort || models.effort)})`;
+    const builder=`${modelName(models.builder)} (${capitalize(models.effort)})`;
+    $('pane-name').replaceChildren(node('span','',lead),node('span','',' → '+builder));
+    $('pane-demo').hidden=(resultMode || mode)!=='demo';
+    panel.setAttribute('aria-label',`Planner ${lead}, executor ${builder}`);
+    $('model-note').textContent=`${lead} → ${builder} · ${capitalize(models.tier)}`;
     $('planning-label').textContent=mode==='demo'?'Preparing offline demo…':`${planner} planning…`;
   }
   let planningStarted, buildStarted, finishedAt;
