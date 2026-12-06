@@ -44,7 +44,7 @@ Live canvas opens on a blank dotted grid. The other workspaces show their own ex
 
 Node.js calls both APIs directly over HTTPS with built-in `fetch`. No SDK, local model or shell agent is required. The server reads `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` from its environment or the ignored `.env.local` on every request. Both keys are required before either live planner runs.
 
-| Team | API | Planner · high effort | Executors · low effort |
+| Team | API | Planner · medium effort | Executors · low effort |
 | --- | --- | --- | --- |
 | GPT | OpenAI Responses | `gpt-6.2-astra` | `gpt-6.2-sol`, `service_tier: "ultrafast"` |
 | Claude | Anthropic Messages | `claude-fable-5-2` | `claude-opus-5-5`, `speed: "fast"` |

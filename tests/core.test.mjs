@@ -149,7 +149,7 @@ test('comparison releases both teams only after both plans validate', async t =>
   const planner = async (brief, count, {key, effort}) => {
     assert.equal(brief,'Same brief');
     assert.equal(count,2);
-    assert.equal(effort,'high');
+    assert.equal(effort,'medium');
     if (key==='claude') await release.promise;
     ready.add(key);
     return plan([task(key),task('shared')]);
@@ -194,9 +194,9 @@ test('missing key or invalid second plan never triggers a partial comparison', a
   assert.equal(builders,0);
 });
 
-test('high planners share the brief and schema, Opus streams actions using Fast and low effort', async()=>{
+test('medium-effort planners share the brief and schema, Opus streams actions using Fast and low effort', async()=>{
   const p=plan([task('a'),task('b')]), requests=[], usage=[], actions=[];
-  const options={key:'mock',effort:'high',plan:p,prompt:'brief',emit:e=>usage.push(e),fetchImpl:async(url,opts)=>{
+  const options={key:'mock',effort:'medium',plan:p,prompt:'brief',emit:e=>usage.push(e),fetchImpl:async(url,opts)=>{
     const b=JSON.parse(opts.body);requests.push(b);
     if(requests.length===1)return sse([{type:'response.output_text.delta',delta:JSON.stringify(p)},{type:'response.completed',response:{status:'completed'}}]);
     assert.equal(url,'https://api.anthropic.com/v1/messages');
@@ -220,9 +220,9 @@ test('high planners share the brief and schema, Opus streams actions using Fast 
   await planFable('brief',3,options);
   await drawOpus(p.tasks[0],[],s=>actions.push(s),options);
   const [astra,fable,opus]=requests;
-  assert.equal(astra.reasoning.effort,'high');
+  assert.equal(astra.reasoning.effort,'medium');
   assert.equal(fable.model,'claude-fable-5-2');
-  assert.equal(fable.output_config.effort,'high');
+  assert.equal(fable.output_config.effort,'medium');
   assert.equal(fable.system,astra.instructions);
   assert.equal(fable.stream,true);
   assert.equal(fable.max_tokens,48000);
