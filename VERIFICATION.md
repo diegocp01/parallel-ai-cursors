@@ -17,3 +17,7 @@
 - Browser: website demo ran with three visible concurrent cursors, completed all sections, and downloaded standalone HTML. Research-board demo completed successfully. No browser errors/warnings were captured.
 - No live generation calls were made for this expansion. Anthropic key remains absent; the full live planner-to-video chain is untested. Existing real Sol Ultrafast smoke check is recorded above.
 - Review artifacts: `review/video-plan.png`, `review/video-building.png`. Voiceover audio is not generated; scripts, captions, and silent film export are the implemented scope.
+
+## GPT and Claude comparison · December 5, 2026
+
+All 29 tests passed with simulated provider responses. Chrome showed no cursors while one planner was waiting, then both teams drawing. Checked the side-by-side and phone layouts, all four workspaces, and the Claude-side HTML download. The local server had no Anthropic key, so the live comparison and account access to Fast mode remain unverified.

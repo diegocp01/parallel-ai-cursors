@@ -14,10 +14,11 @@ export class DrawingCursor {
   }
 
   position(x, y) {
-    this.pointer.setAttribute('transform', `translate(${x} ${y})`);
+    const scale = Math.min(2.6, Math.max(1, .88 / (this.pointer.ownerSVGElement?.getScreenCTM()?.a || 1)));
+    this.pointer.setAttribute('transform', `translate(${x} ${y}) scale(${scale})`);
     const label = this.pointer.lastElementChild;
     const width = Number(label.firstElementChild.getAttribute('width'));
-    label.setAttribute('transform', `translate(${x + width + 18 > 1200 ? -width - 30 : 0} ${y > 750 ? -52 : 0})`);
+    label.setAttribute('transform', `translate(${x + (width + 18)*scale > 1200 ? -width - 30 : 0} ${y > 800 - 50*scale ? -52 : 0})`);
   }
 
   draw(mark) {
