@@ -21,3 +21,7 @@
 ## GPT and Claude comparison · December 5, 2026
 
 All 29 tests passed with simulated provider responses. Chrome showed no cursors while one planner was waiting, then both teams drawing. Checked the side-by-side and phone layouts, all four workspaces, and the Claude-side HTML download. The local server had no Anthropic key, so the live comparison and account access to Fast mode remain unverified.
+
+### Planning limit follow-up
+
+The revised Fable planner completed one live office-layout request at high effort in 194 seconds. It produced a valid eight-task graph and reported 1,278 input and 18,308 output tokens. No executors ran in that check. The original interruption's stop code was unavailable. All 30 offline tests passed. A Chrome check simulated a token-limit stop, verified the token breakdown and preserved prompt, then completed a synchronized retry.

@@ -201,7 +201,13 @@ test('high planners share the brief and schema, Opus streams actions using Fast 
     if(requests.length===1)return sse([{type:'response.output_text.delta',delta:JSON.stringify(p)},{type:'response.completed',response:{status:'completed'}}]);
     assert.equal(url,'https://api.anthropic.com/v1/messages');
     assert.equal(opts.headers['x-api-key'],'mock');
-    if(requests.length===2)return Response.json({stop_reason:'end_turn',content:[{type:'text',text:JSON.stringify(p)}]});
+    if(requests.length===2)return sse([
+      {type:'content_block_delta',delta:{type:'thinking_delta',thinking:'Ignore this'}},
+      {type:'content_block_delta',delta:{type:'text_delta',text:JSON.stringify(p).slice(0,10)}},
+      {type:'content_block_delta',delta:{type:'text_delta',text:JSON.stringify(p).slice(10)}},
+      {type:'message_delta',delta:{stop_reason:'end_turn'}},
+      {type:'message_stop'},
+    ]);
     return sse([
       {type:'message_start',message:{usage:{speed:'fast',input_tokens:4,cache_read_input_tokens:3}}},
       {type:'content_block_delta',delta:{type:'thinking_delta',thinking:'Ignored'}},
@@ -218,10 +224,29 @@ test('high planners share the brief and schema, Opus streams actions using Fast 
   assert.equal(fable.model,'claude-fable-5-2');
   assert.equal(fable.output_config.effort,'high');
   assert.equal(fable.system,astra.instructions);
+  assert.equal(fable.stream,true);
+  assert.equal(fable.max_tokens,48000);
+  assert.equal(astra.max_output_tokens,fable.max_tokens);
   assert.equal(fable.messages[0].content,astra.input);
   assert.deepEqual(fable.output_config.format.schema,astra.text.format.schema);
   assert.deepEqual([opus.model,opus.speed,opus.output_config.effort,opus.stream],['claude-opus-5-5','fast','low',true]);
   assert.deepEqual(actions,[shape]);
-  assert.deepEqual([usage[0].serviceTier,usage[0].input_tokens,usage[0].output_tokens],['fast',7,11]);
+  assert.deepEqual([usage.at(-1).serviceTier,usage.at(-1).input_tokens,usage.at(-1).output_tokens],['fast',7,11]);
   await assert.rejects(drawOpus(p.tasks[0],[],()=>{},{...options,fetchImpl:()=>sse([{type:'message_stop'}])}),/did not complete/);
+});
+
+test('Fable reports truncation and refusal safely even if streamed JSON looks complete', async () => {
+  for (const [code, expected] of [['max_tokens', /48,000.*max_tokens/], ['refusal', /declined/], ['secret', /unrecognized/], [null, /stream ended early/]]) {
+    const events = [];
+    const fetchImpl = () => sse([
+      {type:'message_start', message:{usage:{input_tokens:1217}}},
+      {type:'content_block_delta', delta:{type:'text_delta', text:JSON.stringify(plan([task('a'),task('b')]))}},
+      {type:'message_delta', delta:{stop_reason:code},usage:{output_tokens:48000}},
+      {type:'message_stop'},
+    ]);
+    await assert.rejects(planFable('office',3,{key:'mock',fetchImpl,emit:e=>events.push(e)}),error=>
+      expected.test(error.message) && !error.message.includes('secret'));
+    assert.equal(events[0].input_tokens,1217);
+    assert.equal(events[0].output_tokens,48000);
+  }
 });

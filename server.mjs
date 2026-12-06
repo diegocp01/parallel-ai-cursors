@@ -71,7 +71,10 @@ export function createServer({ environment=env, planProvider=planLive, fableProv
       }
       activeRun=true;
       const controller=new AbortController();
-      const timeout=setTimeout(()=>controller.abort(new Error('Session reached the 5-minute limit.')),300000);
+      const comparing = pathname === '/api/compare';
+      const deadline = (phase, minutes) => setTimeout(() =>
+        controller.abort(new Error(`${phase} reached the ${minutes}-minute limit.`)), minutes * 60000);
+      let timeout = comparing ? deadline('Planning', 12) : deadline('Session', 5);
       const send=event=>{if(!res.destroyed&&!res.writableEnded)res.write(`data: ${JSON.stringify({...event,time:Date.now()})}\n\n`);};
       res.on('close',()=>controller.abort(new Error('Session stopped.')));
       res.writeHead(200,{'Content-Type':'text/event-stream','Connection':'keep-alive','X-Accel-Buffering':'no'});res.flushHeaders();
@@ -122,11 +125,15 @@ export function createServer({ environment=env, planProvider=planLive, fableProv
       const sides = pathname === '/api/compare' ? Object.keys(comparison) : [undefined];
       try {
         const builds = await Promise.all(sides.map(side => prepare(side).catch(error => {
-          controller.abort(side ? new Error(`${comparison[side].planner} planning failed. ${error.message}`) : error);
+          controller.abort(side ? new Error(`${side === 'astra' ? 'Astra' : 'Fable'} planning stopped. ${error.message}`) : error);
           throw controller.signal.reason;
         })));
         controller.signal.throwIfAborted();
         // Announce both starts before dispatching any tasks.
+        if (comparing) {
+          clearTimeout(timeout);
+          timeout = deadline('Building', 5);
+        }
         const buildStart = Date.now();
         builds.forEach((build, i) => {
           if (build) send({type:'phase', phase:'building', side:sides[i], buildStart});

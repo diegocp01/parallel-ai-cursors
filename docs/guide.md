@@ -49,7 +49,7 @@ Both plans must have valid task IDs, regions and dependencies with no cycles. If
 
 The shared start measures local dispatch. Provider latency and the time to first stroke can differ. Build clocks stop when the server finishes each team's work, even if cursor animations are still playing. **Stop** cancels both teams. Usage already incurred can still be billed.
 
-The server runs one comparison at a time with a five-minute timeout. Each side allows 2–6 simultaneous builders, up to 12 tasks and 180 actions per task. Output limits are 24,000 tokens per comparison planner and 10,000 per builder. The legacy single-team and video endpoints retain their original OpenAI settings.
+The server runs one comparison at a time with up to 12 minutes for planning and a fresh five minutes for building. Each side allows 2–6 simultaneous builders, up to 12 tasks and 180 actions per task. Output limits are 48,000 tokens (including reasoning) per comparison planner and 10,000 per builder. The higher ceiling can increase API spend. Session details separate planner input and output usage when reported. The legacy single-team and video endpoints retain their original OpenAI settings.
 
 The local server binds to loopback, allowlists public assets and rejects cross-origin requests. Keep it local; this is not a hosted multi-user service.
 

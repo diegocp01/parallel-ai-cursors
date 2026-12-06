@@ -140,6 +140,7 @@ function createPane(side, panel, tools) {
         $('planner-status').textContent='Plan ready in '+seconds+'s';
         $('session-status').textContent=$('planning-label').textContent=
           'Ready · Waiting for '+(side==='astra'?'Fable':'Astra');
+        $('provider-status').textContent=mode==='demo'?'No API calls':'Plan ready';
         log($('planner-status').textContent);
       }else{
         planningStarted=null;
@@ -154,6 +155,9 @@ function createPane(side, panel, tools) {
     if(event.type==='task'){const t=plan.tasks.find(t=>t.id===event.id);if(!t)return;updateTask(t,event.status,event.message);if(['running','done','failed','blocked'].includes(event.status))log(`${t.title}: ${event.message||({running:'started',done:'finished',blocked:'dependency failed'})[event.status]||'failed'}.`,['failed','blocked'].includes(event.status));}
     if(event.type==='draw')draw(event.taskId,event.shape);
     if(event.type==='rollback'){if(useCase==='video')video.rollback(event.taskId);else if(useCase==='website')website.rollback(event.taskId);else layers.get(event.taskId)?.replaceChildren();taskCounts.set(event.taskId,0);updateStats();}
+    if(event.type==='usage' && !event.taskId && Number.isFinite(event.output_tokens)){
+      log(`Planner used ${(event.input_tokens||0).toLocaleString()} input and ${event.output_tokens.toLocaleString()} output tokens.`);
+    }
     if(event.type==='usage'){const key=event.taskId?'task:'+event.taskId:'planner';usages.set(key,{...usages.get(key),...event});$('token-count').textContent=`${[...usages.values()].reduce((sum,u)=>sum+(u.total_tokens??((u.input_tokens||0)+(u.output_tokens||0))),0).toLocaleString()} tokens`;if(event.serviceTier){$('provider-status').textContent=`Served: ${event.serviceTier}`;if(event.serviceTier!==requestedTier)log(`Provider served ${event.serviceTier} (requested ${requestedTier}).`,true);}}
     if(event.type==='finished'){
       finishedAt=event.time;
@@ -229,7 +233,9 @@ function createPane(side, panel, tools) {
     if(!error)return;
     const cancelled=controller.signal.aborted;
     const status=cancelled?'Stopped':'Interrupted';
-    $('session-status').textContent=$('planner-status').textContent=$('canvas-subtitle').textContent=status;
+    $('session-status').textContent=$('canvas-subtitle').textContent=status;
+    if (!plan) $('planner-status').textContent=status;
+    if (!buildStarted) $('provider-status').textContent='No builders started';
     $('pane-time').textContent=status;
     for(const task of plan?.tasks || []){
       if(['running','waiting'].includes(statuses.get(task.id)))updateTask(task,'stopped');
