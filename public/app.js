@@ -71,11 +71,39 @@ function updateCredentials(){
   $('credential-status').textContent=mode==='demo'?`Scripted ${USE_CASES[useCase].name.toLowerCase()} example. No API calls.`:ready?'OpenAI key configured.':!config?'Checking API connections…':'Add OPENAI_API_KEY to .env.local.';
   $('start').querySelector('span').textContent=useCase==='video'?(pendingProposal?'Generate a new plan':'Create scene plan'):mode==='demo'?'Run offline demo':'Start building';
 }
-async function refreshConfig(){try{const res=await fetch('/api/config');if(!res.ok)throw new Error();config=await res.json();updateCredentials();}catch{$('credential-status').classList.remove('ready');$('credential-status').textContent='Cannot reach the local server.';}}
+function modelName(id){
+  return id.replace(/^gpt-(\d+(?:\.\d+)*)(?:-([a-z]))?/i,
+    (_,version,initial)=>'GPT-'+version+(initial?' '+initial.toUpperCase():''));
+}
+function showModels(models){
+  const planner=modelName(models.planner);
+  const capitalize=value=>value[0].toUpperCase()+value.slice(1);
+  $('model-note').textContent=`${planner} · ${capitalize(models.effort)} → ${modelName(models.builder)} · ${capitalize(models.tier)}`;
+  $('planning-label').textContent=mode==='demo'?'Preparing offline demo…':`${planner} planning…`;
+}
+let planningStarted;
+function updateTimers(){
+  $('elapsed').textContent=formatTime(Date.now()-started);
+  if(!$('planning-overlay').hidden){
+    $('planning-time').textContent=formatTime(performance.now()-planningStarted);
+  }
+}
+async function refreshConfig(){try{const res=await fetch('/api/config');if(!res.ok)throw new Error();config=await res.json();if(!running)showModels(config.models);updateCredentials();}catch{$('credential-status').classList.remove('ready');$('credential-status').textContent='Cannot reach the local server.';}}
 function setRunning(value){running=value;$('start').hidden=value;$('stop').hidden=!value;$('prompt').disabled=value;$('concurrency').disabled=value;$('use-case').disabled=value;$('video-new').hidden=value||useCase!=='video';document.querySelectorAll('[data-mode]').forEach(b=>b.disabled=value);$('session-led').className=`status-dot${value?' running':''}`;video.reviewBusy(value);}
 function initPlan(p){plan=p;statuses.clear();taskCounts.clear();if(useCase==='video')video.reset(p);else if(useCase==='website')website.reset(p);else setupLayers(p);$('task-list').replaceChildren();$('task-count').textContent=p.tasks.length;$('canvas-title').textContent=p.title;$('plan-summary').textContent=p.summary;p.tasks.forEach(t=>updateTask(t,'waiting'));}
 function handle(event){
-  if(event.type==='phase'){$('planning-overlay').hidden=event.phase!=='planning';$('planner-status').textContent=event.phase==='planning'?'Planning…':'Plan ready';$('session-status').textContent=event.phase==='planning'?'Mapping the work':'Building together';}
+  if(event.type==='session')showModels(event.models);
+  if(event.type==='phase'){
+    const planning=event.phase==='planning';
+    if(planning){
+      planningStarted=performance.now();
+      $('planning-time').textContent='00:00';
+      log($('planning-label').textContent);
+    }
+    $('planning-overlay').hidden=!planning;
+    $('planner-status').textContent=planning?$('planning-label').textContent:'Plan ready';
+    $('session-status').textContent=planning?'Mapping the work':'Building together';
+  }
   if(event.type==='proposal'){pendingProposal=event;video.proposal(event);$('planning-overlay').hidden=true;$('planner-status').textContent='Awaiting your approval';$('session-status').textContent='Review the scenes and voiceover';log('Scene plan ready. No builders have started.');}
   if(event.type==='plan'){initPlan(event.plan);log(`${plan.tasks.length} tasks ready. Dependencies mapped.`);}
   if(event.type==='task'){const t=plan.tasks.find(t=>t.id===event.id);if(!t)return;updateTask(t,event.status,event.message);if(['running','done','failed','blocked'].includes(event.status))log(`${t.title}: ${event.message||({running:'started',done:'finished',blocked:'dependency failed'})[event.status]||'failed'}.`,['failed','blocked'].includes(event.status));}
@@ -91,8 +119,9 @@ function handle(event){
 async function execute(path,payload){
   if(running)return;notice('');controller=new AbortController();setRunning(true);toggleControls(false);started=Date.now();
   if(path!=='/api/video/build'){usages.clear();$('token-count').textContent='0 tokens';$('event-log').replaceChildren();}
-  $('provider-status').textContent=mode==='demo'?'No API calls':path==='/api/video/plan'?'GPT-6.2 Astra · Low':'Requesting Ultrafast';$('mode-badge').textContent=mode==='demo'?'OFFLINE DEMO':'LIVE API';$('canvas-subtitle').textContent='Session in progress';$('elapsed').textContent='00:00';timer=setInterval(()=>{$('elapsed').textContent=formatTime(Date.now()-started);},250);
-  log(path==='/api/video/build'?'Plan approved. Starting dependency-aware builders.':mode==='demo'?'Offline fixture selected. Brief is not sent to a model.':'GPT-6.2 Astra is planning.');let terminal=false;
+  $('provider-status').textContent=mode==='demo'?'No API calls':path==='/api/video/plan'?'Requesting plan':'Requesting Ultrafast';$('mode-badge').textContent=mode==='demo'?'OFFLINE DEMO':'LIVE API';$('canvas-subtitle').textContent='Session in progress';$('elapsed').textContent='00:00';timer=setInterval(updateTimers,250);
+  if(path==='/api/video/build')log('Plan approved. Starting dependency-aware builders.');
+  let terminal=false;
   try{
     const res=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:controller.signal});
     if(!res.ok){const error=await res.json();throw new Error(error.error||'Unable to start session.');}
@@ -100,7 +129,7 @@ async function execute(path,payload){
     const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='';
     while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});let end;while((end=buffer.indexOf('\n\n'))!==-1){const block=buffer.slice(0,end);buffer=buffer.slice(end+2);const data=block.split('\n').filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim()).join('\n');if(!data)continue;const message=JSON.parse(data);handle(message);if(message.type==='finished')terminal=true;}}
     if(!terminal)throw new Error('Connection ended before the session completed.');
-  }catch(error){const cancelled=controller.signal.aborted,message=cancelled?'Session stopped. Partial work is kept.':error.message;$('session-status').textContent=cancelled?'Session stopped':'Session interrupted';$('canvas-subtitle').textContent=cancelled?'Stopped':'Interrupted';if(plan)for(const task of plan.tasks)if(['running','waiting'].includes(statuses.get(task.id)))updateTask(task,'stopped');log(message,!cancelled);if(!cancelled)notice(message);}
+  }catch(error){const cancelled=controller.signal.aborted,message=cancelled?'Session stopped. Partial work is kept.':error.message;$('session-status').textContent=cancelled?'Session stopped':'Session interrupted';$('canvas-subtitle').textContent=cancelled?'Stopped':'Interrupted';if(!$('planning-overlay').hidden)$('planner-status').textContent=cancelled?'Stopped':'Interrupted';if(plan)for(const task of plan.tasks)if(['running','waiting'].includes(statuses.get(task.id)))updateTask(task,'stopped');log(message,!cancelled);if(!cancelled)notice(message);}
   finally{clearInterval(timer);setRunning(false);$('planning-overlay').hidden=true;$('elapsed').textContent=formatTime(Date.now()-started);updateCredentials();}
 }
 async function run(event){

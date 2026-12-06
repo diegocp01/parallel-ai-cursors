@@ -8,7 +8,11 @@
         <svg id="canvas" viewBox="0 0 1200 800" role="img" aria-label="Vector drawing built by parallel AI cursors"><defs><pattern id="dot-grid" x="-12" y="-12" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1.15" fill="#babdc1"/></pattern></defs><rect x="-10000" y="-10000" width="20000" height="20000" fill="url(#dot-grid)"/><g id="drawing"></g><g id="regions" pointer-events="none"></g><g id="trails" pointer-events="none"></g><g id="cursors" pointer-events="none"></g></svg>
 
       </div>
-      <div id="planning-overlay" class="planning-overlay" hidden><span class="planning-star">✳</span><span>Planning…</span></div>
+      <div id="planning-overlay" class="planning-overlay" hidden>
+        <span class="planning-spinner" aria-hidden="true"></span>
+        <span id="planning-label" role="status"></span>
+        <span id="planning-time" role="timer" aria-label="Planning time">00:00</span>
+      </div>
       <div id="website-stage" class="website-stage" hidden><div id="website-page" class="website-page"></div></div>
       <section id="video-stage" class="video-stage" aria-label="Video editing workspace" hidden>
         <div id="scene-grid" class="scene-grid"></div>
@@ -70,7 +74,7 @@
         <div class="session-info"><span id="session-led" class="status-dot"></span><span id="session-status">Ready when you are</span></div>
         <div class="session-metrics"><span><b id="active-count">0</b> active</span><span><b id="shape-count">0</b> shapes</span><span id="elapsed">00:00</span></div>
         <div class="drawing-info"><strong id="canvas-title">Live canvas</strong><span id="canvas-subtitle">Blank canvas</span><span id="canvas-stamp"></span></div>
-        <p class="model-note">GPT-6.2 Astra · Low → GPT-6.2 Sol · Ultrafast</p>
+        <p id="model-note" class="model-note"></p>
         <div id="planner-card"><span id="planner-status">Standby</span><p id="plan-summary">The planner coordinates shared geometry and dependencies.</p></div>
         <div class="queue-heading"><span>Tasks <span id="task-count">0</span></span><span id="queue-progress">—</span></div>
         <div id="task-list" class="task-list"></div>
